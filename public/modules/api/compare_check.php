@@ -12,7 +12,7 @@ header('Content-Type: application/json; charset=utf-8');
 // В compare_check.php, после require_once __DIR__ . '/ActComparator.php';
 // Подключение к БД (адаптируйте под вашу конфигурацию)
 // В API мы не проходим через index.php, поэтому подключаем БД один раз
-require_once __DIR__ . '/../../config/database.php';
+require_once __DIR__ . '/../../../config/database.php';
 $pdo = Database::getInstance()->getConnection();
 // Безопасная отправка JSON
 function sendJson($data)

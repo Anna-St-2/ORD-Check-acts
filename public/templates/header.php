@@ -15,6 +15,6 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     
     <!-- Стили -->
-    <link rel="stylesheet" href="/ORD-Check-acts/assets/css/style.css">
+    <link rel="stylesheet" href="<?= $base_path ?>/assets/css/style.css">
 </head>
 <body>

@@ -1,10 +1,11 @@
 <?php
 // Проверка авторизации
 if (!isset($_SESSION['user_id'])) {
-    header('Location: /ORD-Check-acts/login');
+    header('Location: ' . $base_path . '/login');
     exit;
 }
 
+// $base_path = rtrim(str_replace('/index.php', '', $_SERVER['SCRIPT_NAME']), '/');
 
 // Чтение сохраненных показов из БД
 $pdo = Database::getInstance()->getConnection();
@@ -81,7 +82,7 @@ unset($group);
     <title>Сравнение данных - ORD Check-Acts</title>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="/ORD-Check-acts/assets/css/style.css">
+    <link rel="stylesheet" href="<?= $base_path ?>/assets/css/style.css">
 
 
 
@@ -152,19 +153,19 @@ unset($group);
             </div>
             <ul class="sidebar-nav">
                 <li>
-                    <a href="/ORD-Check-acts/dashboard">
+                    <a href="<?= $base_path ?>/dashboard">
                         <span class="nav-icon"><i class="fas fa-th-large"></i></span>
                         Дашборд
                     </a>
                 </li>
-                <li>
-                    <a href="/ORD-Check-acts/dashboard#new-check-section">
+                <!-- <li>
+                    <a href="<?= $base_path ?>/dashboard#new-check-section">
                         <span class="nav-icon"><i class="fas fa-plus-circle"></i></span>
                         Новая проверка
                     </a>
-                </li>
+                </li> -->
                 <li>
-                    <a href="/ORD-Check-acts/impressions">
+                    <a href="<?= $base_path ?>/impressions">
                         <span class="nav-icon"><i class="fas fa-chart-bar"></i></span>
                         Факт. показы
                     </a>
@@ -176,7 +177,7 @@ unset($group);
                     </a>
                 </li> -->
                 <li>
-                    <a href="/ORD-Check-acts/login?action=logout" class="logout">
+                    <a href="<?= $base_path ?>/login?action=logout" class="logout">
                         <span class="nav-icon"><i class="fas fa-sign-out-alt"></i></span>
                         Выйти
                     </a>
@@ -206,7 +207,7 @@ unset($group);
             <div class="main-body compare-wrapper">
                 <!-- Навигация назад -->
                 <div class="mb-3">
-                    <a href="/ORD-Check-acts/dashboard" class="back-link">
+                    <a href="<?= $base_path ?>/dashboard" class="back-link">
                         <i class="fas fa-arrow-left"></i> Вернуться на дашборд
                     </a>
                 </div>
@@ -456,6 +457,20 @@ unset($group);
                             </div>
                         </div>
                     </div>
+                    <?php
+                    // ПРИНУДИТЕЛЬНОЕ ЧТЕНИЕ БД ПРЯМО ПЕРЕД ТАБЛИЦЕЙ (чтобы данные не терялись)
+                    $dbDataForTable = [];
+                    try {
+                        $pdo_tmp = Database::getInstance()->getConnection();
+                        $stmt_tmp = $pdo_tmp->query("SELECT act_number, impressions FROM fact_impressions");
+                        while ($r = $stmt_tmp->fetch(PDO::FETCH_ASSOC)) {
+                            $clean = preg_replace('/\D+/', '', (string) $r['act_number']);
+                            $dbDataForTable[$clean] = $r['impressions'];
+                        }
+                    } catch (Throwable $e) {
+                        // Игнорируем ошибку, если БД недоступна
+                    }
+                    ?>
 
                     <!-- ===== ПРАВАЯ КОЛОНКА: Данные из API (заглушка) ===== -->
                     <?php
@@ -506,7 +521,7 @@ unset($group);
                                                 <th style="min-width:80px;">Ставка НДС</th>
                                                 <th style="min-width:100px;text-align:right;">Сумма НДС</th>
                                                 <th style="min-width:110px;text-align:right;">Сумма с НДС</th>
-                                                <th style="min-width:80px;">ID пункта</th>
+                                                <th style="min-width:260px;">ID пункта</th>
                                                 <th style="min-width:130px;text-align:right;">Общее число фактич.
                                                     показов</th>
                                                 <th style="min-width:120px;text-align:right;">Общее число показов по
@@ -516,6 +531,11 @@ unset($group);
                                         <tbody>
                                             <?php if (count($apiData) > 0): ?>
                                                 <?php foreach ($apiData as $row): ?>
+                                                    <?php
+                                                    // Берем значение из БД для инпута
+                                                    $cleanApiNum = preg_replace('/\D+/', '', (string) ($row['Номер акта'] ?? ''));
+                                                    $val = $manualImpressions[$cleanApiNum] ?? '';
+                                                    ?>
                                                     <tr>
                                                         <td><strong><?= htmlspecialchars($row['Номер акта'] ?? '') ?></strong>
                                                         </td>
@@ -536,16 +556,15 @@ unset($group);
                                                         <td style="text-align:right;">
                                                             <?= htmlspecialchars($row['Сумма с НДС'] ?? '') ?>
                                                         </td>
-                                                        <td>
-                                                            <code
+                                                        <td><code
                                                                 class="order-id"><?= htmlspecialchars($row['ID пункта'] ?? '') ?></code>
                                                         </td>
-                                                        <td style="text-align:right;">
 
-                                                            <?php
-                                                            $cleanApiNum = preg_replace('/\D+/', '', (string) ($row['Номер акта'] ?? ''));
-                                                            $val = $manualImpressions[$cleanApiNum] ?? '';
-                                                            ?>
+                                                        <?php
+                                                        $cleanApiNum = preg_replace('/\D+/', '', (string) ($row['Номер акта'] ?? ''));
+                                                        // Берем значение из свежего массива $dbDataForTable
+                                                        $val = $dbDataForTable[$cleanApiNum] ?? '';
+                                                        ?>
                                                         <td style="text-align:right;">
                                                             <input type="text" class="impressions-input"
                                                                 data-act="<?= htmlspecialchars($cleanApiNum) ?>"
@@ -553,8 +572,7 @@ unset($group);
                                                                 placeholder="введите">
                                                         </td>
 
-
-                                                        </td>
+                                                        <!-- ПОКАЗЫ ПО АКТУ (шт/клики или CPM из API) -->
                                                         <td style="text-align:right;">
                                                             <?= htmlspecialchars($row['Общее число показов по акту'] ?? '') ?>
                                                         </td>
@@ -594,7 +612,7 @@ unset($group);
                             <i class="fas fa-exclamation-triangle"></i> Экспорт ошибок
                         </button>
 
-                        <a href="/ORD-Check-acts/dashboard" class="btn-primary"
+                        <a href="<?= $base_path ?>/dashboard" class="btn-primary"
                             style="text-decoration:none;display:inline-flex;align-items:center;gap:8px; margin-left: auto;">
                             <i class="fas fa-arrow-left"></i> На главную
                         </a>
@@ -694,7 +712,7 @@ unset($group);
             btn.disabled = true;
             btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Проверка...';
 
-            fetch('/ORD-Check-acts/modules/api/compare_check.php', {
+            fetch('<?= $base_path ?>/modules/api/compare_check.php', {
                 method: 'POST',
                 headers: {'Content-Type': 'application/json'},
                 body: JSON.stringify({manual_impressions: data})

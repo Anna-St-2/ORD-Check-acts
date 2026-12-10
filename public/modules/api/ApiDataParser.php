@@ -72,6 +72,8 @@ class ApiDataParser
      * manualImpressions из API сознательно не используется:
      * фактические показы вводятся вручную в compare.php.
      */
+
+
     private function calculateImpressions($mediaplans)
     {
         if (empty($mediaplans)) {
@@ -87,7 +89,8 @@ class ApiDataParser
             $volume = $mp['volume'] ?? 0;
 
             if (stripos($unitName, '1000 показов') !== false) {
-                $totalVolume += (int) $volume;
+                // Для CPM используем float, чтобы не потерять 0.741
+                $totalVolume += (float) $volume;
                 $hasCpm = true;
             } else {
                 if (!empty($unitName)) {
@@ -98,7 +101,8 @@ class ApiDataParser
 
         if ($hasCpm) {
             return [
-                'value' => number_format($totalVolume, 0, '.', ' '),
+                // Умножаем на 1000, так как API отдает CPM в тысячах
+                'value' => number_format($totalVolume , 0, '.', ' '),
                 'is_cpm' => true,
             ];
         }

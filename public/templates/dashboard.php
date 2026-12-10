@@ -1,7 +1,7 @@
 <?php
 // Проверка авторизации
 if (!isset($_SESSION['user_id'])) {
-    header('Location: /ORD-Check-acts/login');
+    header('Location: ' . $base_path . '/login');
     exit;
 }
 ?>
@@ -14,7 +14,7 @@ if (!isset($_SESSION['user_id'])) {
     <title>Дашборд - ORD Check-Acts</title>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="/ORD-Check-acts/assets/css/style.css">
+    <link rel="stylesheet" href="<?= $base_path ?>/assets/css/style.css">
 </head>
 
 <body>
@@ -30,18 +30,18 @@ if (!isset($_SESSION['user_id'])) {
 
             <ul class="sidebar-nav">
                 <li>
-                    <a href="/ORD-Check-acts/dashboard" class="active">
+                    <a href="<?= $base_path ?>/dashboard" class="active">
                         <span class="nav-icon"><i class="fas fa-th-large"></i></span>
                         Дашборд
                     </a>
                 </li>
-                <li>
+                <!-- <li>
                     <a href="#new-check-section"
                         onclick="document.getElementById('new-check-section').scrollIntoView({behavior:'smooth'})">
                         <span class="nav-icon"><i class="fas fa-plus-circle"></i></span>
                         Новая проверка
                     </a>
-                </li>
+                </li> -->
                 <!-- <li>
                     <a href="#history-section"
                         onclick="document.getElementById('history-section').scrollIntoView({behavior:'smooth'})">
@@ -50,13 +50,13 @@ if (!isset($_SESSION['user_id'])) {
                     </a>
                 </li> -->
                 <li>
-                    <a href="/ORD-Check-acts/impressions">
+                    <a href="<?= $base_path ?>/impressions">
                         <span class="nav-icon"><i class="fas fa-chart-bar"></i></span>
                         Факт. показы
                     </a>
                 </li>
                 <li>
-                    <a href="/ORD-Check-acts/login?action=logout" class="logout">
+                    <a href="<?= $base_path ?>/login?action=logout" class="logout">
                         <span class="nav-icon"><i class="fas fa-sign-out-alt"></i></span>
                         Выйти из системы
                     </a>
@@ -150,11 +150,11 @@ if (!isset($_SESSION['user_id'])) {
                                     <input type="date" class="form-control" id="periodStart"
                                         value="<?= date('Y-m-01') ?>">
                                 </div>
-                                <div class="col-md-3">
+                                <div class="col-md-3" style="margin-top: 1%;">
                                     <label class="form-label">Окончание периода</label>
                                     <input type="date" class="form-control" id="periodEnd" value="<?= date('Y-m-d') ?>">
                                 </div>
-                                <div class="col-md-4">
+                                <!-- <div class="col-md-4">
                                     <label class="form-label">Юниты</label>
                                     <div class="dropdown-checkboxes" id="unitDropdown">
                                         <div class="dropdown-toggle" onclick="toggleUnitDropdown()">
@@ -165,15 +165,15 @@ if (!isset($_SESSION['user_id'])) {
                                             <div id="unitCheckboxes"></div>
                                         </div>
                                     </div>
-                                </div>
-                                <div class="col-md-2">
+                                </div> -->
+                                <div class="col-md-2" style="margin-top: 1%;">
                                     <button class="btn-primary" style="width:100%;padding:10px 16px;font-size:14px;"
                                         onclick="loadData()">
                                         <i class="fas fa-cloud-upload-alt"></i> Загрузить
                                     </button>
                                 </div>
                             </div>
-                        </div>
+                        </div>  
 
                         <!-- Прогресс загрузки -->
                         <div id="uploadProgress" class="mt-4" style="display: none;">
@@ -226,7 +226,7 @@ if (!isset($_SESSION['user_id'])) {
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
 
     <!-- Наш JS -->
-    <script src="/ORD-Check-acts/assets/js/app.js"></script>
+    <script src="<?= $base_path ?>/assets/js/app.js"></script>
 
     <script>
         // Переключение боковой панели на мобильных
@@ -234,67 +234,218 @@ if (!isset($_SESSION['user_id'])) {
             document.getElementById('sidebar').classList.toggle('open');
         }
 
-        // Отображение имени выбранного файла
-        document.querySelectorAll('input[type="file"]').forEach(input => {
-            input.addEventListener('change', function () {
-                const labelId = this.id + 'Name';
-                const label = document.getElementById(labelId);
-                if (label) {
-                    label.textContent = this.files[0] ? this.files[0].name : 'Файл не выбран';
-                }
-            });
+        // Глобальные переменные для состояния
+        let isFileUploaded = false;
+        let currentFileName = '';
+
+        // ===== 1. АВТОМАТИЧЕСКАЯ ОБРАБОТКА ПРИ ВЫБОРЕ ФАЙЛА =====
+        document.getElementById('actsFile').addEventListener('change', function () {
+            const fileInput = this;
+            const progressDiv = document.getElementById('uploadProgress');
+            const progressBar = progressDiv.querySelector('.progress-bar');
+            const progressText = document.getElementById('progressText');
+            const fileStatus = document.getElementById('fileStatus');
+
+            // Если файл не выбран (нажали Отмена)
+            if (!fileInput.files[0]) {
+                isFileUploaded = false;
+                progressDiv.style.display = 'none';
+                fileStatus.innerHTML = '';
+                document.getElementById('actsFileName').textContent = 'Файл не выбран';
+                return;
+            }
+
+            // Отображаем имя файла
+            document.getElementById('actsFileName').textContent = fileInput.files[0].name;
+            currentFileName = fileInput.files[0].name;
+
+            // Показываем прогресс
+            progressDiv.style.display = 'block';
+            progressBar.style.width = '50%';
+            progressBar.classList.remove('bg-success', 'bg-danger', 'progress-bar-animated');
+            progressBar.classList.add('progress-bar-animated');
+            progressText.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Чтение файла и поиск дат...';
+            fileStatus.innerHTML = '';
+
+            // Отправляем файл на сервер СРАЗУ
+            const formData = new FormData();
+            formData.append('actsFile', fileInput.files[0]);
+
+            fetch('modules/api/upload_acts.php', {
+                method: 'POST',
+                body: formData
+            })
+                .then(r => r.text())
+                .then(text => {
+                    try {
+                        const data = JSON.parse(text);
+                        if (data.success) {
+                            isFileUploaded = true;
+                            progressBar.style.width = '100%';
+                            progressBar.classList.remove('progress-bar-animated');
+                            progressBar.classList.add('bg-success');
+                            progressText.innerHTML = '<i class="fas fa-check-circle" style="color:#10B981;"></i> Файл прочитан! Найдено записей: ' + data.count;
+
+                            // ===== ПОДСТАНОВКА ДАТ =====
+                            if (data.minDate && data.maxDate) {
+                                document.getElementById('periodStart').value = data.minDate;
+                                document.getElementById('periodEnd').value = data.maxDate;
+                                progressText.innerHTML += '<br><span style="color:#3b82f6;"><i class="fas fa-calendar-alt"></i> Период выбран автоматически: ' + data.minDate + ' — ' + data.maxDate + '</span>';
+                            }
+                        } else {
+                            isFileUploaded = false;
+                            progressBar.classList.remove('progress-bar-animated');
+                            progressBar.classList.add('bg-danger');
+                            progressText.innerHTML = '<i class="fas fa-times-circle" style="color:#EF4444;"></i> Ошибка: ' + data.error;
+                        }
+                    } catch (e) {
+                        isFileUploaded = false;
+                        progressBar.classList.remove('progress-bar-animated');
+                        progressBar.classList.add('bg-danger');
+                        progressText.innerHTML = '<i class="fas fa-times-circle" style="color:#EF4444;"></i> Ошибка сервера (не JSON)';
+                    }
+                })
+                .catch(err => {
+                    isFileUploaded = false;
+                    progressBar.classList.remove('progress-bar-animated');
+                    progressBar.classList.add('bg-danger');
+                    progressText.innerHTML = '<i class="fas fa-times-circle" style="color:#EF4444;"></i> Ошибка соединения';
+                });
         });
 
-        // ---------- DROPDOWN ДЛЯ ЮНИТОВ ----------
-        function toggleUnitDropdown() {
-            const menu = document.getElementById('unitDropdownMenu');
-            const arrow = document.querySelector('.dropdown-toggle .arrow');
-            if (menu) {
-                menu.classList.toggle('open');
+        // ===== 2. КНОПКА "ЗАГРУЗИТЬ" (ТОЛЬКО API) =====
+        function loadData() {
+            if (!isFileUploaded) {
+                showStatus('error', 'Пожалуйста, сначала выберите файл и дождитесь его обработки');
+                return;
             }
-            if (arrow) {
-                arrow.classList.toggle('open');
+
+            let start = document.getElementById('periodStart').value;
+            let end = document.getElementById('periodEnd').value;
+            if (!start || !end) {
+                showStatus('error', 'Пожалуйста, выберите период');
+                return;
             }
+
+            // Собираем выбранные юниты (на случай, если вы вернете их в интерфейс)
+            const selectedUnits = [];
+            document.querySelectorAll('.unit-checkbox:checked').forEach(function (cb) {
+                selectedUnits.push(cb.value);
+            });
+
+            // Показываем прогресс
+            const progressDiv = document.getElementById('uploadProgress');
+            const progressBar = progressDiv.querySelector('.progress-bar');
+            const progressText = document.getElementById('progressText');
+            progressDiv.style.display = 'block';
+            progressBar.style.width = '50%';
+            progressBar.classList.remove('bg-success', 'bg-danger', 'progress-bar-animated');
+            progressBar.classList.add('progress-bar-animated');
+            progressText.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Получаем данные из API...';
+
+            // Вызываем API
+            fetch('modules/api/fetch_api_data.php?dateFrom=' + start + '&dateTo=' + end)
+                .then(r => r.json())
+                .then(apiData => {
+                    if (apiData.success) {
+                        progressBar.style.width = '100%';
+                        progressBar.classList.remove('progress-bar-animated');
+                        progressBar.classList.add('bg-success');
+                        progressText.innerHTML = '<i class="fas fa-check-circle" style="color:#10B981;"></i> Готово! Данных из API: ' + apiData.count;
+
+                        setTimeout(function () {
+                            const params = new URLSearchParams({
+                                start: start,
+                                end: end,
+                                units: selectedUnits.join(','),
+                                file: encodeURIComponent(currentFileName)
+                            });
+                            window.location.href = '<?= $base_path ?>/compare?' + params.toString();
+                        }, 1500);
+                    } else {
+                        progressBar.classList.remove('progress-bar-animated');
+                        progressBar.classList.add('bg-danger');
+                        progressText.innerHTML = '<i class="fas fa-times-circle" style="color:#EF4444;"></i> Ошибка API: ' + (apiData.error || 'неизвестная');
+                    }
+                })
+                .catch(err => {
+                    progressBar.classList.remove('progress-bar-animated');
+                    progressBar.classList.add('bg-danger');
+                    progressText.innerHTML = '<i class="fas fa-times-circle" style="color:#EF4444;"></i> Ошибка соединения с API';
+                });
         }
 
-        // Закрывать dropdown при клике вне его
-        document.addEventListener('click', function (event) {
-            const dropdown = document.getElementById('unitDropdown');
-            if (dropdown && !dropdown.contains(event.target)) {
-                const menu = document.getElementById('unitDropdownMenu');
-                const arrow = document.querySelector('.dropdown-toggle .arrow');
-                if (menu) menu.classList.remove('open');
-                if (arrow) arrow.classList.remove('open');
+        // Функция отображения статуса
+        function showStatus(type, message) {
+            const statusDiv = document.getElementById('fileStatus');
+            if (!statusDiv) return;
+
+            const alertClass = type === 'success' ? 'alert-success' :
+                type === 'error' ? 'alert-danger' : 'alert-info';
+            const icon = type === 'success' ? 'fa-check-circle' :
+                type === 'error' ? 'fa-exclamation-circle' : 'fa-info-circle';
+
+            statusDiv.innerHTML = `
+        <div class="alert ${alertClass}">
+            <span class="alert-icon"><i class="fas ${icon}"></i></span>
+            ${message}
+        </div>
+        `;
+        }
+
+        // ===== 3. ЮНИТЫ И ПРОВЕРКА ДЛИТЕЛЬНОСТИ ПЕРИОДА =====
+        document.addEventListener('DOMContentLoaded', function () {
+            // Логика для юнитов (если вы раскомментируете их в HTML, они сразу заработают)
+            if (document.getElementById('unitCheckboxes')) {
+                renderUnitCheckboxes();
+            }
+
+            // Проверка длительности периода
+            const startInput = document.getElementById('periodStart');
+            const endInput = document.getElementById('periodEnd');
+
+            function checkPeriodLength() {
+                if (!startInput.value || !endInput.value) return;
+
+                const start = new Date(startInput.value);
+                const end = new Date(endInput.value);
+
+                if (start > end) {
+                    alert("Дата начала не может быть позже даты окончания!");
+                    endInput.value = startInput.value;
+                    return;
+                }
+
+                const diffTime = Math.abs(end - start);
+                const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+
+                if (diffDays > 62) {
+                    alert("Период не должен превышать 2 месяца!");
+                    const maxDate = new Date(start);
+                    maxDate.setMonth(maxDate.getMonth() + 2);
+                    endInput.value = maxDate.toISOString().split('T')[0];
+                }
+            }
+
+            if (startInput && endInput) {
+                startInput.addEventListener('change', checkPeriodLength);
+                endInput.addEventListener('change', checkPeriodLength);
             }
         });
 
-        // Генерация чекбоксов юнитов внутри dropdown
+        // Функции для работы с чекбоксами юнитов (оставлены на будущее)
         function renderUnitCheckboxes() {
-            const units = [
-                'Deaz.io', 'HPlatformFull', 'HPlatformSelf', 'Hybe',
-                'India', 'Indonesia', 'INSEA', 'KidsProject', 'Mapps',
-                'MetaverseGlobal', 'MetaverseRu', 'Poland', 'Tambov',
-                'Thailand', 'Trackadero', 'Ukraine', 'Vietnam', 'VoxRussia'
-            ];
+            const units = ['Deaz.io', 'HPlatformFull', 'HPlatformSelf', 'Hybe', 'India', 'Indonesia', 'INSEA', 'KidsProject', 'Mapps', 'MetaverseGlobal', 'MetaverseRu', 'Poland', 'Tambov', 'Thailand', 'Trackadero', 'Ukraine', 'Vietnam', 'VoxRussia'];
             const container = document.getElementById('unitCheckboxes');
-            let html = `
-        <div class="dropdown-item select-all">
-            <input type="checkbox" id="unit_all" checked>
-            <label for="unit_all"><strong>Все юниты</strong></label>
-        </div>
-    `;
+            if (!container) return;
+
+            let html = `<div class="dropdown-item select-all"><input type="checkbox" id="unit_all" checked><label for="unit_all"><strong>Все юниты</strong></label></div>`;
             units.forEach(unit => {
                 const id = 'unit_' + unit.replace(/[\.\-]/g, '_');
-                html += `
-            <div class="dropdown-item">
-                <input type="checkbox" id="${id}" value="${unit}" class="unit-checkbox" checked>
-                <label for="${id}">${unit}</label>
-            </div>
-        `;
+                html += `<div class="dropdown-item"><input type="checkbox" id="${id}" value="${unit}" class="unit-checkbox" checked><label for="${id}">${unit}</label></div>`;
             });
             container.innerHTML = html;
 
-            // Логика "Выбрать все"
             const allCheckbox = document.getElementById('unit_all');
             const unitCheckboxes = document.querySelectorAll('.unit-checkbox');
 
@@ -313,7 +464,6 @@ if (!isset($_SESSION['user_id'])) {
                     updateSelectedLabel();
                 });
             });
-
             updateSelectedLabel();
         }
 
@@ -334,212 +484,6 @@ if (!isset($_SESSION['user_id'])) {
                 label.textContent = names.join(', ') + (remainder > 0 ? ` и еще ${remainder}` : '');
             }
         }
-
-        // Инициализация
-        document.addEventListener('DOMContentLoaded', function () {
-            renderUnitCheckboxes();
-            loadHistory();
-        });
-
-
-        // Инициализация чекбоксов
-        document.addEventListener('DOMContentLoaded', function () {
-            renderUnitCheckboxes();
-            loadHistory();
-
-            // Обработчики для чекбоксов
-            const allCheckbox = document.getElementById('unit_all');
-            const unitCheckboxes = document.querySelectorAll('.unit-checkbox');
-
-            if (allCheckbox) {
-                allCheckbox.addEventListener('change', function () {
-                    const isChecked = this.checked;
-                    unitCheckboxes.forEach(cb => cb.checked = isChecked);
-                    updateSelectedLabel();
-                });
-            }
-
-            unitCheckboxes.forEach(cb => {
-                cb.addEventListener('change', function () {
-                    const allChecked = Array.from(unitCheckboxes).every(c => c.checked);
-                    if (allCheckbox) allCheckbox.checked = allChecked;
-                    updateSelectedLabel();
-                });
-            });
-        });
-
-        // ---------- ОСНОВНАЯ ФУНКЦИЯ ЗАГРУЗКИ ----------
-        function loadData() {
-            console.log('loadData() вызвана');
-
-            // Проверяем файл
-            const fileInput = document.getElementById('actsFile');
-            if (!fileInput || !fileInput.files[0]) {
-                showStatus('error', 'Пожалуйста, выберите файл с актами');
-                return;
-            }
-
-            // Проверяем период
-            const start = document.getElementById('periodStart').value;
-            const end = document.getElementById('periodEnd').value;
-            if (!start || !end) {
-                showStatus('error', 'Пожалуйста, выберите период');
-                return;
-            }
-
-            // Проверяем выбор юнитов
-            const selectedUnits = [];
-            document.querySelectorAll('.unit-checkbox:checked').forEach(function (cb) {
-                selectedUnits.push(cb.value);
-            });
-            if (selectedUnits.length === 0) {
-                showStatus('error', 'Пожалуйста, выберите хотя бы один юнит');
-                return;
-            }
-
-            // Показываем прогресс
-            const progressDiv = document.getElementById('uploadProgress');
-            const progressBar = progressDiv.querySelector('.progress-bar');
-            const progressText = document.getElementById('progressText');
-            progressDiv.style.display = 'block';
-            progressBar.style.width = '0%';
-            progressText.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Загрузка и обработка файла...';
-
-            // Отправляем файл через AJAX
-            const formData = new FormData();
-            formData.append('actsFile', fileInput.files[0]);
-
-            // ПРАВИЛЬНЫЙ ПУТЬ - файл в modules/api/
-            fetch('modules/api/upload_acts.php', {
-                method: 'POST',
-                body: formData
-            })
-                .then(function (response) {
-                    return response.text();
-                })
-                .then(function (text) {
-                    console.log('Ответ сервера:', text);
-                    try {
-                        const data = JSON.parse(text);
-                        if (data.success) {
-                            progressBar.style.width = '100%';
-                            progressText.innerHTML = '<i class="fas fa-check-circle" style="color:#10B981;"></i> Файл обработан! Найдено записей: ' + data.count;
-                            progressBar.classList.remove('progress-bar-animated');
-                            progressBar.classList.add('bg-success');
-
-                            // ===== ДОБАВЛЯЕМ ВЫЗОВ API =====
-                            progressText.innerHTML += '<br><i class="fas fa-spinner fa-spin"></i> Получаем данные из API...';
-
-                            fetch('modules/api/fetch_api_data.php?dateFrom=' + start + '&dateTo=' + end)
-                                .then(r => r.json())
-                                .then(apiData => {
-                                    console.log('Ответ API:', apiData);
-                                    if (apiData.success) {
-                                        progressText.innerHTML = '<i class="fas fa-check-circle" style="color:#10B981;"></i> Готово! Файл: ' + data.count + ', API: ' + apiData.count;
-                                    } else {
-                                        progressText.innerHTML += '<br><span style="color:#EF4444;">Ошибка API: ' + (apiData.error || 'неизвестная') + '</span>';
-                                    }
-
-                                    // Редирект (вне зависимости от результата API)
-                                    setTimeout(function () {
-                                        const params = new URLSearchParams({
-                                            start: start,
-                                            end: end,
-                                            units: selectedUnits.join(','),
-                                            file: encodeURIComponent(fileInput.files[0].name)
-                                        });
-                                        window.location.href = '/ORD-Check-acts/compare?' + params.toString();
-                                    }, 1500);
-                                })
-                                .catch(err => {
-                                    console.error('API fetch error:', err);
-                                    progressText.innerHTML += '<br><span style="color:#EF4444;">Ошибка соединения с API</span>';
-
-                                    // Редирект даже если API упал
-                                    setTimeout(function () {
-                                        const params = new URLSearchParams({
-                                            start: start,
-                                            end: end,
-                                            units: selectedUnits.join(','),
-                                            file: encodeURIComponent(fileInput.files[0].name)
-                                        });
-                                        window.location.href = '/ORD-Check-acts/compare?' + params.toString();
-                                    }, 1500);
-                                });
-                            // ===== КОНЕЦ ВЫЗОВА API =====
-
-                        } else {
-                            progressBar.classList.remove('progress-bar-animated');
-                            progressBar.classList.add('bg-danger');
-                            progressText.innerHTML = '<i class="fas fa-times-circle" style="color:#EF4444;"></i> Ошибка: ' + data.error;
-                            showStatus('error', data.error);
-                        }
-                    } catch (e) {
-                        console.error('Ошибка парсинга JSON:', e, 'Текст:', text);
-                        progressBar.classList.remove('progress-bar-animated');
-                        progressBar.classList.add('bg-danger');
-                        progressText.innerHTML = '<i class="fas fa-times-circle" style="color:#EF4444;"></i> Ошибка обработки ответа';
-                        showStatus('error', 'Ошибка на сервере. Проверьте консоль.');
-                    }
-                })
-                .catch(function (error) {
-                    console.error('Ошибка запроса:', error);
-                    progressBar.classList.remove('progress-bar-animated');
-                    progressBar.classList.add('bg-danger');
-                    progressText.innerHTML = '<i class="fas fa-times-circle" style="color:#EF4444;"></i> Ошибка соединения';
-                    showStatus('error', 'Ошибка при загрузке файла: ' + error.message);
-                });
-        }
-
-        // Функция отображения статуса
-        function showStatus(type, message) {
-            const statusDiv = document.getElementById('fileStatus');
-            if (!statusDiv) return;
-
-            const alertClass = type === 'success' ? 'alert-success' :
-                type === 'error' ? 'alert-danger' : 'alert-info';
-            const icon = type === 'success' ? 'fa-check-circle' :
-                type === 'error' ? 'fa-exclamation-circle' : 'fa-info-circle';
-
-            statusDiv.innerHTML = `
-            <div class="alert ${alertClass}">
-                <span class="alert-icon"><i class="fas ${icon}"></i></span>
-                ${message}
-            </div>
-        `;
-        }
-
-        // // Загрузка истории (заглушка)
-        // function loadHistory() {
-        //     const tbody = document.getElementById('historyBody');
-        //     if (!tbody) return;
-
-        //     tbody.innerHTML = `
-        //     <tr>
-        //         <td colspan="4" class="text-center text-muted py-4">
-        //             <i class="fas fa-spinner fa-spin" style="font-size:24px;display:block;margin-bottom:8px;"></i>
-        //             Загрузка истории...
-        //         </td>
-        //     </tr>
-        // `;
-
-        //     setTimeout(() => {
-        //         tbody.innerHTML = `
-        //         <tr>
-        //             <td colspan="4" class="text-center text-muted py-4">
-        //                 <i class="fas fa-inbox" style="font-size:24px;display:block;margin-bottom:8px;"></i>
-        //                 Нет выполненных проверок
-        //             </td>
-        //         </tr>
-        //     `;
-        //     }, 1000);
-        // }
-
-        // Инициализация
-        document.addEventListener('DOMContentLoaded', function () {
-            renderUnitCheckboxes();
-            loadHistory();
-        });
     </script>
 </body>
 

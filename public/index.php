@@ -5,11 +5,19 @@ session_start();
 ini_set('display_errors', 1);
 error_reporting(E_ALL);
 
-// Определяем базовый путь
-$base_path = '/ORD-Check-acts';
+// 1. АВТОМАТИЧЕСКОЕ ОПРЕДЕЛЕНИЕ БАЗОВОГО ПУТИ
+// Берем путь к текущему скрипту (например, /ORD-Check-acts/public/index.php)
+// и отрезаем от него /index.php
+$base_path = str_replace('/index.php', '', $_SERVER['SCRIPT_NAME']);
+// Убираем слэш в конце, если он есть (чтобы не было двойных слэшей)
+$base_path = rtrim($base_path, '/');
+
+$base_path = str_replace('/index.php', '', $_SERVER['SCRIPT_NAME']);
+$base_path = rtrim($base_path, '/');
+$base_path = preg_replace('#^/+#', '/', $base_path); // Оставляем только один слэш в начале
 
 // Подключаем конфиг
-require_once __DIR__ . '/config/database.php';
+require_once __DIR__ . '/../config/database.php';
 
 // Подключаем модули
 require_once __DIR__ . '/modules/auth/Auth.php';
@@ -45,9 +53,14 @@ $request_uri = $_SERVER['REQUEST_URI'];
 $script_name = $_SERVER['SCRIPT_NAME'];
 
 // Убираем базовый путь из URI
-$path = str_replace($base_path, '', $request_uri);
+$path = str_replace($base_path, '', $request_uri); // Теперь $base_path правильный
 $path = strtok($path, '?'); // Убираем GET параметры
 $path = trim($path, '/');
+
+// Если в пути остался физический файл index.php — убираем его
+$path = str_replace('index.php', '', $path);
+$path = trim($path, '/');
+
 
 // Если путь пустой - это главная страница
 if (empty($path)) {

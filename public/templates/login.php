@@ -13,7 +13,7 @@ if (isset($_SESSION['user_id'])) {
     <title>Вход - ORD Check-Acts</title>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="/ORD-Check-acts/assets/css/style.css">
+    <link rel="stylesheet" href="<?= $base_path ?>/assets/css/style.css">
 </head>
 <body>
     <div class="auth-page">
@@ -43,7 +43,7 @@ if (isset($_SESSION['user_id'])) {
                     <?php unset($_SESSION['logout_success']); ?>
                 <?php endif; ?>
                 
-                <form class="auth-form" method="POST" action="/ORD-Check-acts/login">
+                <form class="auth-form" method="POST" action="<?= $base_path ?>/login">
                     <input type="hidden" name="action" value="login">
                     
                     <div class="form-group">
@@ -69,13 +69,7 @@ if (isset($_SESSION['user_id'])) {
                     </button>
                 </form>
                 
-                <div class="auth-footer">
-                    <p class="text-muted">
-                        <i class="fas fa-info-circle"></i> 
-                        Для входа используйте:<br>
-                        <strong>Логин:</strong> admin &bull; <strong>Пароль:</strong> 12345
-                    </p>
-                </div>
+            
             </div>
         </div>
     </div>

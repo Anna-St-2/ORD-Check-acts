@@ -17,7 +17,7 @@ class ApiClient {
     ];
     
     public function __construct() {
-        $config = require __DIR__ . '/../../config/api_config.php';
+        $config = require __DIR__ . '/../../../config/api_config.php';
         
         $this->baseUrl = rtrim($config['base_url'], '/');
         $this->apiKey = $config['api_key'];
